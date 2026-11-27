@@ -18,7 +18,7 @@ function dspKey(o, m) { return o + ' / ' + m; }
 function dspSave() { try { localStorage.setItem(DSP_KEY, JSON.stringify(dspQueue)); } catch (e) {} }
 function dspLoadQueue() {
   try { dspQueue = JSON.parse(localStorage.getItem(DSP_KEY) || '[]') || []; } catch (e) { dspQueue = []; }
-  dspQueue.forEach(function (j) { dspSeen[j.code] = 1; });
+  dspQueue.forEach(function (j) { dspSeen[String(j.code).toUpperCase()] = 1; });
 }
 
 /* ---------------- Orders ---------------- */
@@ -91,11 +91,11 @@ function dispatchScan(code) {
   if (!code) return;
   var it = dspCurrent();
   if (!it) return dspReject(code, 'Pehle Order + Model select karo');
-  if (dspSeen[code]) return dspReject(code, 'Duplicate - abhi scan ho chuka');
+  if (dspSeen[code.toUpperCase()]) return dspReject(code, 'Duplicate - abhi scan ho chuka');
   var k = dspKey(dsp.order, dsp.model);
   if (it.scanned + dspPendingCount(k) >= it.qty) return dspReject(code, 'Qty full (' + it.qty + ')');
 
-  dspSeen[code] = 1;
+  dspSeen[code.toUpperCase()] = 1;
   var id = newScanId();
   dspQueue.push({ id: id, code: code, order: dsp.order, model: dsp.model, ts: Date.now(), tried: false });
   dspSave();
@@ -155,7 +155,7 @@ function dspApply(batch, res) {
     else {
       anyErr = true;
       dspMark(j.id, 'err', r.reason);
-      if (!/^Duplicate/.test(r.reason || '')) delete dspSeen[j.code];
+      if (!/^Duplicate/.test(r.reason || '')) delete dspSeen[String(j.code).toUpperCase()];
       dsp.msg = { kind: 'error', text: j.code + ' - ' + (r.reason || 'Save nahi hua') };
       beep(false);
     }
