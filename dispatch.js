@@ -88,6 +88,14 @@ function dspReject(code, reason) {
 /** Common page par LP serial / badge nahi hai to ye Dispatch ka barcode hai. */
 function dispatchScan(code) {
   code = String(code || '').trim();
+  // 1) Stations sheet ke kisi bhi code ka prefix hatao (111:, 304> ...)
+  (state.stationRows || []).forEach(function (r) {
+    if (!r.code) return;
+    var re = new RegExp('^' + String(r.code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^A-Za-z0-9]+', 'i');
+    code = code.replace(re, '');
+  });
+  // 2) Fallback: 111 jaisa code sheet me na ho to bhi 2-4 digit + separator hata do
+  code = code.replace(/^\d{2,4}[^A-Za-z0-9]+/, '').trim();
   if (!code) return;
   var it = dspCurrent();
   if (!it) return dspReject(code, 'Pehle Order + Model select karo');
